@@ -10,6 +10,10 @@ type PopulatedEvent = Pick<EventFields, 'name' | 'venue' | 'category' | 'date' |
 
 const round2 = (n: number) => Math.round(n * 100) / 100;
 
+/**
+ * Books available seats without overselling and snapshots the event details.
+ * @throws {HttpError} 400 for invalid tickets, a started or sold-out event, or insufficient seats; 404 if the event does not exist.
+ */
 const book = async (user: UserDocument, eventId: string, tickets: number) => {
   requirePositiveInt(tickets, 'Tickets');
 
@@ -41,6 +45,10 @@ const book = async (user: UserDocument, eventId: string, tickets: number) => {
   }
 };
 
+/**
+ * Lists only the given user's bookings, newest first, including deleted-event snapshots.
+ * @throws {HttpError} None; this query applies no business-rule validation.
+ */
 const listForUser = async (user: UserDocument) => {
   const bookings = await Booking.find({ user: user._id })
     .sort({ createdAt: -1, _id: -1 })
@@ -52,6 +60,10 @@ const listForUser = async (user: UserDocument) => {
   });
 };
 
+/**
+ * Cancels one of the user's bookings and returns its seats if the event has not started.
+ * @throws {HttpError} 400 if the event has started; 403 if the booking belongs to another user; 404 if the booking is missing; 409 if it is already cancelled.
+ */
 const cancel = async (user: UserDocument, bookingId: string) => {
   const booking = await Booking.findById(bookingId);
   if (!booking) throw new HttpError(404, 'Booking not found');
@@ -72,6 +84,10 @@ const cancel = async (user: UserDocument, bookingId: string) => {
   return cancelled;
 };
 
+/**
+ * Marks all confirmed bookings for an event as cancelled.
+ * @throws {HttpError} None; this bulk update applies no business-rule validation.
+ */
 const cancelAllForEvent = (eventId: Types.ObjectId) =>
   Booking.updateMany({ event: eventId, status: 'confirmed' }, { status: 'cancelled', cancelledAt: new Date() });
 

@@ -19,6 +19,10 @@ interface LoginInput {
 const signToken = (user: HydratedDocument<UserFields>): string =>
   jwt.sign({ id: user._id, role: user.role }, process.env.JWT_SECRET!, { expiresIn: '7d' });
 
+/**
+ * Registers a user after validating password length and email uniqueness.
+ * @throws {HttpError} 400 for a password shorter than six characters; 409 if the email is already registered.
+ */
 const register = async ({ name, email, password }: RegisterInput) => {
   if (!password || password.length < 6) throw new HttpError(400, 'Password must be at least 6 characters');
   if (await User.findOne({ email: String(email).toLowerCase() })) {
@@ -28,6 +32,10 @@ const register = async ({ name, email, password }: RegisterInput) => {
   return { token: signToken(user), user };
 };
 
+/**
+ * Authenticates credentials and issues a token for the matching user.
+ * @throws {HttpError} 401 when the email or password is invalid.
+ */
 const login = async ({ email, password }: LoginInput) => {
   const user = await User.findOne({ email: String(email || '').toLowerCase() });
   if (!user || !(await bcrypt.compare(password || '', user.password))) {
@@ -36,6 +44,10 @@ const login = async ({ email, password }: LoginInput) => {
   return { token: signToken(user), user };
 };
 
+/**
+ * Resolves the user represented by a valid bearer token.
+ * @throws {HttpError} 401 when the token is missing, invalid, expired, or its user no longer exists.
+ */
 const authenticate = async (token: string | null): Promise<HydratedDocument<UserFields>> => {
   if (!token) throw new HttpError(401, 'Authentication required');
 
@@ -51,6 +63,10 @@ const authenticate = async (token: string | null): Promise<HydratedDocument<User
   return user;
 };
 
+/**
+ * Enforces the administrator role for privileged operations.
+ * @throws {HttpError} 403 when the user is not an administrator.
+ */
 const assertAdmin = (user: HydratedDocument<UserFields>): void => {
   if (user.role !== 'admin') throw new HttpError(403, 'Admin access required');
 };

@@ -73,6 +73,10 @@ const findOrFail = async (id: string) => {
   return event;
 };
 
+/**
+ * Creates a future event with a positive seat count and an unused event code.
+ * @throws {HttpError} 400 for an invalid or non-future date or invalid seats; 409 if the event code is taken.
+ */
 const create = async ({ seats, ...fields }: CreateEventInput) => {
   const date = parseDate(fields.date);
   if (date <= new Date()) throw new HttpError(400, 'Event date must be in the future');
@@ -81,8 +85,16 @@ const create = async ({ seats, ...fields }: CreateEventInput) => {
   return saveEvent(new Event({ ...fields, date, seatsAvailable: seats, totalSeats: seats }));
 };
 
+/**
+ * Lists future events in ascending date order.
+ * @throws {HttpError} None; this query applies no business-rule validation.
+ */
 const listUpcoming = () => Event.find({ date: { $gt: new Date() } }).sort({ date: 1 });
 
+/**
+ * Searches future events using the supplied text, category, date, and price filters.
+ * @throws {HttpError} 400 when a supplied date or price bound is invalid.
+ */
 const search = ({ q, name, venue, category, from, to, minPrice, maxPrice }: EventSearchInput) => {
   const now = new Date();
   const dateFilter: { $gt: Date; $lte?: Date } = { $gt: now };
@@ -103,6 +115,10 @@ const search = ({ q, name, venue, category, from, to, minPrice, maxPrice }: Even
   return Event.find(filter).sort({ date: 1 });
 };
 
+/**
+ * Updates editable event fields while preserving the seat-count invariant.
+ * @throws {HttpError} 404 if the event does not exist; 400 for an invalid date; 409 if its new code is taken.
+ */
 const update = async (id: string, body: UpdateEventInput) => {
   const event = await findOrFail(id);
   if (body.code) await assertCodeFree(body.code, event._id);
@@ -112,12 +128,20 @@ const update = async (id: string, body: UpdateEventInput) => {
   return saveEvent(event);
 };
 
+/**
+ * Cancels confirmed bookings and removes the event.
+ * @throws {HttpError} 404 if the event does not exist.
+ */
 const remove = async (id: string) => {
   const event = await findOrFail(id);
   await bookingService.cancelAllForEvent(event._id);
   await event.deleteOne();
 };
 
+/**
+ * Adds a positive number of seats to both available and total event capacity.
+ * @throws {HttpError} 400 when seats is not a positive integer; 404 if the event does not exist.
+ */
 const addSeats = async (id: string, seats: number) => {
   requirePositiveInt(seats, 'Seats');
   const event = await Event.findByIdAndUpdate(id, { $inc: { seatsAvailable: seats, totalSeats: seats } }, { returnDocument: 'after' });
