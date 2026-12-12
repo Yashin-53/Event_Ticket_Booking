@@ -1,45 +1,79 @@
-const Event = require('../models/Event');
-const HttpError = require('../utils/HttpError');
-const { requirePositiveInt } = require('../utils/validators');
-const bookingService = require('./bookingService');
+import { HydratedDocument, QueryFilter, Types } from 'mongoose';
+import Event = require('../models/Event');
+import { EventFields, EventCategory } from '../models/types';
+import HttpError = require('../utils/HttpError');
+import { requirePositiveInt } from '../utils/validators';
+import bookingService = require('./bookingService');
 
-const EDITABLE = ['code', 'name', 'venue', 'category', 'date', 'price'];
+interface CreateEventInput {
+  code: string;
+  name: string;
+  venue: string;
+  category: EventCategory;
+  date: string;
+  price: number;
+  seats: number;
+}
 
-const parseDate = (value) => {
+interface EventSearchInput {
+  q?: string;
+  name?: string;
+  venue?: string;
+  category?: EventCategory;
+  from?: string;
+  to?: string;
+  minPrice?: string;
+  maxPrice?: string;
+}
+
+interface UpdateEventInput {
+  code?: string;
+  name?: string;
+  venue?: string;
+  category?: EventCategory;
+  date?: string;
+  price?: number;
+}
+
+const EDITABLE: (keyof UpdateEventInput)[] = ['code', 'name', 'venue', 'category', 'date', 'price'];
+
+const parseDate = (value: string) => {
   const date = new Date(value);
   if (!value || Number.isNaN(date.getTime())) throw new HttpError(400, 'Date is invalid');
   return date;
 };
 
-const parseNumber = (value, label) => {
+const parseNumber = (value: string, label: string) => {
   const num = Number(value);
   if (value === '' || Number.isNaN(num)) throw new HttpError(400, `${label} must be a number`);
   return num;
 };
 
-const escapeRegex = (text) => String(text).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const escapeRegex = (text: string) => String(text).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
-const assertCodeFree = async (code, ignoreId) => {
+const assertCodeFree = async (code: string, ignoreId?: Types.ObjectId) => {
   const clash = await Event.findOne({ code: String(code).trim().toUpperCase(), _id: { $ne: ignoreId } });
   if (clash) throw new HttpError(409, 'Event code already exists');
 };
 
-const saveEvent = async (event) => {
+const saveEvent = async (event: HydratedDocument<EventFields>) => {
   try {
     return await event.save();
   } catch (err) {
-    if (err.code === 11000) throw new HttpError(409, 'Event code already exists');
+    if (typeof err === 'object' && err !== null && 'code' in err && err.code === 11000) {
+      throw new HttpError(409, 'Event code already exists');
+    }
     throw err;
   }
 };
 
-const findOrFail = async (id) => {
+const findOrFail = async (id: string) => {
   const event = await Event.findById(id);
   if (!event) throw new HttpError(404, 'Event not found');
   return event;
 };
 
-const create = async ({ seats, ...fields }) => {
+const create = async ({ seats, ...fields }: CreateEventInput) => {
   const date = parseDate(fields.date);
   if (date <= new Date()) throw new HttpError(400, 'Event date must be in the future');
   requirePositiveInt(seats, 'Seats');
@@ -49,16 +83,17 @@ const create = async ({ seats, ...fields }) => {
 
 const listUpcoming = () => Event.find({ date: { $gt: new Date() } }).sort({ date: 1 });
 
-const search = ({ q, name, venue, category, from, to, minPrice, maxPrice }) => {
+const search = ({ q, name, venue, category, from, to, minPrice, maxPrice }: EventSearchInput) => {
   const now = new Date();
-  const filter = { date: { $gt: now } };
+  const dateFilter: { $gt: Date; $lte?: Date } = { $gt: now };
+  const filter: QueryFilter<EventFields> = { date: dateFilter };
 
   if (q) filter.$or = [{ name: new RegExp(escapeRegex(q), 'i') }, { venue: new RegExp(escapeRegex(q), 'i') }];
   if (name) filter.name = new RegExp(escapeRegex(name), 'i');
   if (venue) filter.venue = new RegExp(escapeRegex(venue), 'i');
   if (category) filter.category = category;
-  if (from) filter.date = { $gt: new Date(Math.max(parseDate(from), now)) };
-  if (to) filter.date = { ...filter.date, $lte: parseDate(to) };
+  if (from) dateFilter.$gt = new Date(Math.max(parseDate(from).getTime(), now.getTime()));
+  if (to) dateFilter.$lte = parseDate(to);
 
   if (minPrice !== undefined || maxPrice !== undefined) {
     filter.price = {};
@@ -68,26 +103,26 @@ const search = ({ q, name, venue, category, from, to, minPrice, maxPrice }) => {
   return Event.find(filter).sort({ date: 1 });
 };
 
-const update = async (id, body) => {
+const update = async (id: string, body: UpdateEventInput) => {
   const event = await findOrFail(id);
   if (body.code) await assertCodeFree(body.code, event._id);
   EDITABLE.forEach((key) => {
-    if (body[key] !== undefined) event[key] = key === 'date' ? parseDate(body[key]) : body[key];
+    if (body[key] !== undefined) event.set(key, key === 'date' ? parseDate(body.date!) : body[key]);
   });
   return saveEvent(event);
 };
 
-const remove = async (id) => {
+const remove = async (id: string) => {
   const event = await findOrFail(id);
   await bookingService.cancelAllForEvent(event._id);
   await event.deleteOne();
 };
 
-const addSeats = async (id, seats) => {
+const addSeats = async (id: string, seats: number) => {
   requirePositiveInt(seats, 'Seats');
   const event = await Event.findByIdAndUpdate(id, { $inc: { seatsAvailable: seats, totalSeats: seats } }, { returnDocument: 'after' });
   if (!event) throw new HttpError(404, 'Event not found');
   return event;
 };
 
-module.exports = { create, listUpcoming, search, update, remove, addSeats };
+export = { create, listUpcoming, search, update, remove, addSeats };
