@@ -85,7 +85,7 @@ const remove = async (id) => {
 
 const addSeats = async (id, seats) => {
   requirePositiveInt(seats, 'Seats');
-  const event = await Event.findByIdAndUpdate(id, { $inc: { seatsAvailable: seats, totalSeats: seats } }, { new: true });
+  const event = await Event.findByIdAndUpdate(id, { $inc: { seatsAvailable: seats, totalSeats: seats } }, { returnDocument: 'after' });
   if (!event) throw new HttpError(404, 'Event not found');
   return event;
 };

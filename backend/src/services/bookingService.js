@@ -18,7 +18,7 @@ const book = async (user, eventId, tickets) => {
   const reserved = await Event.findOneAndUpdate(
     { _id: event._id, seatsAvailable: { $gte: tickets } },
     { $inc: { seatsAvailable: -tickets } },
-    { new: true }
+    { returnDocument: 'after' }
   );
   if (!reserved) throw new HttpError(400, 'Not enough seats available');
 
@@ -59,7 +59,7 @@ const cancel = async (user, bookingId) => {
   const cancelled = await Booking.findOneAndUpdate(
     { _id: booking._id, status: 'confirmed' },
     { status: 'cancelled', cancelledAt: new Date() },
-    { new: true }
+    { returnDocument: 'after' }
   );
   if (!cancelled) throw new HttpError(409, 'Booking is already cancelled');
 
