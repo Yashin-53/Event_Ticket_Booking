@@ -26,4 +26,15 @@ const eventPayload = (overrides = {}) => ({
   ...overrides,
 });
 
-module.exports = { setupDb, tokenFor, futureDate, pastDate, eventPayload };
+const makeUser = (overrides = {}) => {
+  const User = require('../src/models/User');
+  return User.create({ name: 'Test User', email: `u${Date.now()}${Math.random()}@test.com`, password: 'hashed', ...overrides });
+};
+
+const makeEvent = (overrides = {}) => {
+  const Event = require('../src/models/Event');
+  const { seats, ...rest } = eventPayload(overrides);
+  return Event.create({ ...rest, seatsAvailable: seats, totalSeats: seats });
+};
+
+module.exports = { makeUser, makeEvent, setupDb, tokenFor, futureDate, pastDate, eventPayload };
