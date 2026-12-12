@@ -59,6 +59,17 @@ npm install
 npm run dev               # http://localhost:5173 (proxies /api to port 5000)
 ```
 
+## Live demo
+
+To publish the app, deploy the API to Render, the frontend to Vercel, and use MongoDB Atlas:
+
+1. **Create the Atlas database.** Create a cluster and database user, allow the selected Render service's outbound IPs in Atlas Network Access, and copy the MongoDB connection string. Keep the URI private and percent-encode special characters in its username or password.
+2. **Deploy the API to Render.** Create a Blueprint from this repository using [`render.yaml`](./render.yaml). Set `MONGO_URI` in the Render dashboard; the Blueprint generates `JWT_SECRET`. Render uses `/api/health` for its health check.
+3. **Seed an empty database.** In `backend`, set `MONGO_URI`, `ADMIN_EMAIL`, and `ADMIN_PASSWORD` in a local, untracked `.env`, then run `npm ci`, `npm run build`, and `npm run seed`. Seeding deletes existing users, events, and bookings, so only run it against a fresh database.
+4. **Deploy the frontend to Vercel.** Import the repository and set the project root to `frontend`. The [`vercel.json`](./frontend/vercel.json) rewrite sends `/api/*` requests to the Render service; if Render assigned a different service URL, update the rewrite destination before deploying.
+
+The Vercel deployment URL is the live demo URL. Store deployment credentials only in the respective provider dashboards or local ignored environment files; do not commit them.
+
 ## API
 
 All routes except register and login need `Authorization: Bearer <token>`.
