@@ -1,8 +1,9 @@
-const mongoose = require('mongoose');
+import mongoose, { Schema } from 'mongoose';
+import { EventFields } from './types';
 
-const CATEGORIES = ['concert', 'conference', 'sports', 'theatre'];
+const CATEGORIES = ['concert', 'conference', 'sports', 'theatre'] as const;
 
-const eventSchema = new mongoose.Schema(
+const eventSchema = new Schema<EventFields>(
   {
     code: { type: String, required: [true, 'Event code is required'], unique: true, uppercase: true, trim: true },
     name: { type: String, required: [true, 'Name is required'], trim: true },
@@ -18,5 +19,6 @@ const eventSchema = new mongoose.Schema(
 
 eventSchema.index({ date: 1 });
 
-module.exports = mongoose.model('Event', eventSchema);
-module.exports.CATEGORIES = CATEGORIES;
+const Event = Object.assign(mongoose.model<EventFields>('Event', eventSchema), { CATEGORIES });
+
+export = Event;

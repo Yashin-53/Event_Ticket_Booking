@@ -1,6 +1,7 @@
-const mongoose = require('mongoose');
+import mongoose, { Schema } from 'mongoose';
+import { UserFields } from './types';
 
-const userSchema = new mongoose.Schema(
+const userSchema = new Schema<UserFields>(
   {
     name: { type: String, required: [true, 'Name is required'], trim: true },
     email: {
@@ -18,11 +19,13 @@ const userSchema = new mongoose.Schema(
 );
 
 userSchema.set('toJSON', {
-  transform: (doc, ret) => {
-    delete ret.password;
-    delete ret.__v;
+  transform: (_doc, ret) => {
+    delete (ret as Partial<typeof ret>).password;
+    delete (ret as Partial<typeof ret>).__v;
     return ret;
   },
 });
 
-module.exports = mongoose.model('User', userSchema);
+const User = mongoose.model<UserFields>('User', userSchema);
+
+export = User;
