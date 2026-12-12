@@ -1,5 +1,7 @@
-const router = require('express').Router();
-const authService = require('../services/authService');
+import express from 'express';
+import authService = require('../services/authService');
+
+const router = express.Router();
 
 router.post('/register', async (req, res, next) => {
   try {
@@ -17,4 +19,4 @@ router.post('/login', async (req, res, next) => {
   }
 });
 
-module.exports = router;
+export = router;

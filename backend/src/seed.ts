@@ -1,18 +1,31 @@
-require('dotenv').config();
-const bcrypt = require('bcryptjs');
-const connectDB = require('./config/db');
-const User = require('./models/User');
-const Event = require('./models/Event');
-const Booking = require('./models/Booking');
+import dotenv from 'dotenv';
+import bcrypt from 'bcryptjs';
+import connectDB = require('./config/db');
+import User = require('./models/User');
+import Event = require('./models/Event');
+import Booking = require('./models/Booking');
+import { EventCategory } from './models/types';
+
+dotenv.config();
+
+interface SeedEvent {
+  code: string;
+  name: string;
+  venue: string;
+  category: EventCategory;
+  date: Date;
+  price: number;
+  seats: number;
+}
 
 const day = 86400000;
-const at = (days, hour) => {
+const at = (days: number, hour: number) => {
   const d = new Date(Date.now() + days * day);
   d.setHours(hour, 0, 0, 0);
   return d;
 };
 
-const events = [
+const events: SeedEvent[] = [
   { code: 'CON-001', name: 'Neon Nights Live', venue: 'Skyline Arena, Mumbai', category: 'concert', date: at(6, 19), price: 1499, seats: 250 },
   { code: 'CON-002', name: 'Acoustic Sunsets', venue: 'Lakeside Amphitheatre, Udaipur', category: 'concert', date: at(21, 18), price: 899, seats: 120 },
   { code: 'CNF-001', name: 'DevSummit 2027', venue: 'Bangalore Expo Centre', category: 'conference', date: at(14, 9), price: 2999, seats: 400 },
@@ -35,7 +48,7 @@ const run = async () => {
   process.exit(0);
 };
 
-run().catch((err) => {
+run().catch((err: Error) => {
   console.error(err);
   process.exit(1);
 });
