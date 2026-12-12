@@ -1,5 +1,6 @@
 const Event = require('../models/Event');
 const HttpError = require('../utils/HttpError');
+const { requirePositiveInt } = require('../utils/validators');
 const bookingService = require('./bookingService');
 
 const EDITABLE = ['code', 'name', 'venue', 'category', 'date', 'price'];
@@ -8,11 +9,6 @@ const parseDate = (value) => {
   const date = new Date(value);
   if (!value || Number.isNaN(date.getTime())) throw new HttpError(400, 'Date is invalid');
   return date;
-};
-
-const parsePositiveInt = (value, label) => {
-  if (!Number.isInteger(value) || value < 1) throw new HttpError(400, `${label} must be a whole number of at least 1`);
-  return value;
 };
 
 const parseNumber = (value, label) => {
@@ -46,7 +42,7 @@ const findOrFail = async (id) => {
 const create = async ({ seats, ...fields }) => {
   const date = parseDate(fields.date);
   if (date <= new Date()) throw new HttpError(400, 'Event date must be in the future');
-  parsePositiveInt(seats, 'Seats');
+  requirePositiveInt(seats, 'Seats');
   if (fields.code) await assertCodeFree(fields.code);
   return saveEvent(new Event({ ...fields, date, seatsAvailable: seats, totalSeats: seats }));
 };
@@ -88,7 +84,7 @@ const remove = async (id) => {
 };
 
 const addSeats = async (id, seats) => {
-  parsePositiveInt(seats, 'Seats');
+  requirePositiveInt(seats, 'Seats');
   const event = await Event.findByIdAndUpdate(id, { $inc: { seatsAvailable: seats, totalSeats: seats } }, { new: true });
   if (!event) throw new HttpError(404, 'Event not found');
   return event;

@@ -1,13 +1,12 @@
 const Booking = require('../models/Booking');
 const Event = require('../models/Event');
 const HttpError = require('../utils/HttpError');
+const { requirePositiveInt } = require('../utils/validators');
 
 const round2 = (n) => Math.round(n * 100) / 100;
 
 const book = async (user, eventId, tickets) => {
-  if (!Number.isInteger(tickets) || tickets < 1) {
-    throw new HttpError(400, 'Tickets must be a whole number of at least 1');
-  }
+  requirePositiveInt(tickets, 'Tickets');
 
   const event = await Event.findById(eventId);
   if (!event) throw new HttpError(404, 'Event not found');
