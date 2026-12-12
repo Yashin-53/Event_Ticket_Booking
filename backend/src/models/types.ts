@@ -1,8 +1,12 @@
 import { Types } from 'mongoose';
 
-export type UserRole = 'user' | 'admin';
-export type EventCategory = 'concert' | 'conference' | 'sports' | 'theatre';
-export type BookingStatus = 'confirmed' | 'cancelled';
+export const USER_ROLES = ['user', 'admin'] as const;
+export const EVENT_CATEGORIES = ['concert', 'conference', 'sports', 'theatre'] as const;
+export const BOOKING_STATUSES = ['confirmed', 'cancelled'] as const;
+
+export type UserRole = (typeof USER_ROLES)[number];
+export type EventCategory = (typeof EVENT_CATEGORIES)[number];
+export type BookingStatus = (typeof BOOKING_STATUSES)[number];
 
 export interface UserFields {
   name: string;

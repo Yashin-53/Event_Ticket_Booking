@@ -1,5 +1,5 @@
 import mongoose, { Schema } from 'mongoose';
-import { UserFields } from './types';
+import { USER_ROLES, UserFields } from './types';
 
 const userSchema = new Schema<UserFields>(
   {
@@ -13,7 +13,7 @@ const userSchema = new Schema<UserFields>(
       match: [/^\S+@\S+\.\S+$/, 'Email is invalid'],
     },
     password: { type: String, required: [true, 'Password is required'], minlength: [6, 'Password must be at least 6 characters'] },
-    role: { type: String, enum: ['user', 'admin'], default: 'user' },
+    role: { type: String, enum: USER_ROLES, default: 'user' },
   },
   { timestamps: true }
 );

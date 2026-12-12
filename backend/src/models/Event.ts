@@ -1,7 +1,7 @@
 import mongoose, { Schema } from 'mongoose';
-import { EventFields } from './types';
+import { EVENT_CATEGORIES, EventFields } from './types';
 
-const CATEGORIES = ['concert', 'conference', 'sports', 'theatre'] as const;
+const CATEGORIES = EVENT_CATEGORIES;
 
 const eventSchema = new Schema<EventFields>(
   {
