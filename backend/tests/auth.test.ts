@@ -1,6 +1,6 @@
-const request = require('supertest');
-const app = require('../src/app');
-const { setupDb } = require('./helpers');
+import request from 'supertest';
+import app = require('../src/app');
+import { setupDb } from './helpers';
 
 setupDb();
 

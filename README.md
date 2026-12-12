@@ -40,6 +40,7 @@ docs/      Screenshots and test report
 cd backend
 npm install
 cp .env.example .env      # on Windows: copy .env.example .env
+npm run build             # compile the TypeScript backend to dist/
 npm run seed              # creates the admin user and sample events
 npm run dev               # API on http://localhost:5000
 ```

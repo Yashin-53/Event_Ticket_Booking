@@ -1,16 +1,24 @@
-const request = require('supertest');
-const app = require('../src/app');
-const Event = require('../src/models/Event');
-const { setupDb, tokenFor, makeUser, makeEvent, pastDate, futureDate } = require('./helpers');
+import request from 'supertest';
+import { Types } from 'mongoose';
+import app = require('../src/app');
+import Event = require('../src/models/Event');
+import { setupDb, tokenFor, makeUser, makeEvent, pastDate, futureDate } from './helpers';
+import { UserFields } from '../src/models/types';
+import { HydratedDocument } from 'mongoose';
 
 setupDb();
 
-let user;
-let token;
-let adminToken;
-const as = (t) => ({ Authorization: `Bearer ${t}` });
-const book = (eventId, body, t = token) => request(app).post(`/api/events/${eventId}/book`).set(as(t)).send(body);
-const seatsOf = async (id) => (await Event.findById(id)).seatsAvailable;
+let user: HydratedDocument<UserFields>;
+let token: string;
+let adminToken: string;
+const as = (value: string) => ({ Authorization: `Bearer ${value}` });
+const book = (eventId: Types.ObjectId | string, body: Record<string, unknown>, value = token) =>
+  request(app).post(`/api/events/${eventId}/book`).set(as(value)).send(body);
+const seatsOf = async (id: Types.ObjectId | string): Promise<number> => {
+  const event = await Event.findById(id);
+  if (!event) throw new Error('Expected event to exist');
+  return event.seatsAvailable;
+};
 
 beforeEach(async () => {
   user = await makeUser();
@@ -80,7 +88,7 @@ describe('POST /api/events/:id/book', () => {
     const event = await makeEvent({ seats: 1 });
     const other = tokenFor(await makeUser());
     const results = await Promise.all([book(event._id, { tickets: 1 }), book(event._id, { tickets: 1 }, other)]);
-    expect(results.map((r) => r.status).sort()).toEqual([201, 400]);
+    expect(results.map((result) => result.status).sort()).toEqual([201, 400]);
     expect(await seatsOf(event._id)).toBe(0);
   });
 });
@@ -106,7 +114,8 @@ describe('GET /api/bookings/me', () => {
 });
 
 describe('POST /api/bookings/:id/cancel', () => {
-  const cancel = (id, t = token) => request(app).post(`/api/bookings/${id}/cancel`).set(as(t));
+  const cancel = (id: Types.ObjectId | string, value = token) =>
+    request(app).post(`/api/bookings/${id}/cancel`).set(as(value));
 
   it('cancels a booking and returns the tickets to the event', async () => {
     const event = await makeEvent({ seats: 10 });

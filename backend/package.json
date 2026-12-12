@@ -41,12 +41,12 @@
   "jest": {
     "testEnvironment": "node",
     "setupFiles": [
-      "<rootDir>/tests/env.js"
+      "<rootDir>/tests/env.ts"
     ],
     "collectCoverageFrom": [
-      "src/**/*.{js,ts}",
-      "!src/server.{js,ts}",
-      "!src/seed.{js,ts}"
+      "src/**/*.ts",
+      "!src/server.ts",
+      "!src/seed.ts"
     ],
     "transform": {
       "^.+\\.tsx?$": [

@@ -19,6 +19,7 @@ const book = async (user: UserDocument, eventId: string, tickets: number) => {
   if (event.seatsAvailable === 0) throw new HttpError(400, 'Event is sold out');
   if (tickets > event.seatsAvailable) throw new HttpError(400, `Only ${event.seatsAvailable} seats available`);
 
+  // Conditional update keeps seat counts correct when bookings race.
   const reserved = await Event.findOneAndUpdate(
     { _id: event._id, seatsAvailable: { $gte: tickets } },
     { $inc: { seatsAvailable: -tickets } },

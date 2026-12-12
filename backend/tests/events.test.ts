@@ -1,12 +1,12 @@
-const request = require('supertest');
-const app = require('../src/app');
-const { setupDb, tokenFor, makeUser, makeEvent, eventPayload, futureDate, pastDate } = require('./helpers');
+import request from 'supertest';
+import app = require('../src/app');
+import { setupDb, tokenFor, makeUser, makeEvent, eventPayload, futureDate, pastDate } from './helpers';
 
 setupDb();
 
-let adminToken;
-let userToken;
-const as = (token) => ({ Authorization: `Bearer ${token}` });
+let adminToken: string;
+let userToken: string;
+const as = (token: string) => ({ Authorization: `Bearer ${token}` });
 
 beforeEach(async () => {
   adminToken = tokenFor(await makeUser({ role: 'admin' }));
@@ -40,7 +40,7 @@ describe('POST /api/events', () => {
     ['fractional seats', { seats: 2.5 }],
     ['past date', { date: pastDate() }],
     ['invalid date', { date: 'not-a-date' }],
-  ])('rejects %s', async (label, override) => {
+  ])('rejects %s', async (_label, override) => {
     const res = await request(app).post('/api/events').set(as(adminToken)).send(eventPayload(override));
     expect(res.status).toBe(400);
   });
@@ -53,7 +53,7 @@ describe('GET /api/events', () => {
     await makeEvent({ code: 'OLD', date: pastDate(3) });
     const res = await request(app).get('/api/events').set(as(userToken));
     expect(res.status).toBe(200);
-    expect(res.body.map((e) => e.code)).toEqual(['SOON', 'LATE']);
+    expect(res.body.map((e: { code: string }) => e.code)).toEqual(['SOON', 'LATE']);
   });
 });
 
@@ -64,8 +64,8 @@ describe('GET /api/events/search', () => {
     await makeEvent({ code: 'C', name: 'Derby Day', venue: 'Arena One', category: 'sports', price: 800, date: futureDate(20) });
   });
 
-  const search = (query) => request(app).get('/api/events/search').query(query).set(as(userToken));
-  const codes = (res) => res.body.map((e) => e.code).sort();
+  const search = (query: Record<string, string>) => request(app).get('/api/events/search').query(query).set(as(userToken));
+  const codes = (res: { body: { code: string }[] }) => res.body.map((e) => e.code).sort();
 
   it('matches name case-insensitively', async () => {
     expect(codes(await search({ name: 'tech' }))).toEqual(['B']);
@@ -77,14 +77,14 @@ describe('GET /api/events/search', () => {
     expect(codes(await search({ category: 'sports' }))).toEqual(['C']);
   });
   it('filters by price range', async () => {
-    expect(codes(await search({ minPrice: 600, maxPrice: 1000 }))).toEqual(['C']);
+    expect(codes(await search({ minPrice: '600', maxPrice: '1000' }))).toEqual(['C']);
   });
   it('filters by date range', async () => {
     const res = await search({ from: futureDate(5), to: futureDate(15) });
     expect(codes(res)).toEqual(['B']);
   });
   it('combines filters', async () => {
-    expect(codes(await search({ venue: 'arena', maxPrice: 600 }))).toEqual(['A']);
+    expect(codes(await search({ venue: 'arena', maxPrice: '600' }))).toEqual(['A']);
   });
   it('rejects an invalid price', async () => {
     expect((await search({ minPrice: 'abc' })).status).toBe(400);
