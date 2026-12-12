@@ -1,5 +1,5 @@
 import bcrypt from 'bcryptjs';
-import jwt from 'jsonwebtoken';
+import jwt, { JwtPayload } from 'jsonwebtoken';
 import { HydratedDocument } from 'mongoose';
 import User = require('../models/User');
 import { UserFields } from '../models/types';
@@ -36,4 +36,23 @@ const login = async ({ email, password }: LoginInput) => {
   return { token: signToken(user), user };
 };
 
-export = { register, login };
+const authenticate = async (token: string | null): Promise<HydratedDocument<UserFields>> => {
+  if (!token) throw new HttpError(401, 'Authentication required');
+
+  let payload: JwtPayload;
+  try {
+    const verified = jwt.verify(token, process.env.JWT_SECRET!);
+    payload = typeof verified === 'string' ? {} : verified;
+  } catch {
+    throw new HttpError(401, 'Invalid or expired token');
+  }
+  const user = await User.findById(payload.id);
+  if (!user) throw new HttpError(401, 'User no longer exists');
+  return user;
+};
+
+const assertAdmin = (user: HydratedDocument<UserFields>): void => {
+  if (user.role !== 'admin') throw new HttpError(403, 'Admin access required');
+};
+
+export = { register, login, authenticate, assertAdmin };
