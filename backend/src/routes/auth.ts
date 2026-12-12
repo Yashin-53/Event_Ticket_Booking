@@ -1,22 +1,15 @@
 import express from 'express';
+import asyncHandler = require('../utils/asyncHandler');
 import authService = require('../services/authService');
 
 const router = express.Router();
 
-router.post('/register', async (req, res, next) => {
-  try {
-    res.status(201).json(await authService.register(req.body));
-  } catch (err) {
-    next(err);
-  }
-});
+router.post('/register', asyncHandler(async (req, res) =>
+  res.status(201).json(await authService.register(req.body))
+));
 
-router.post('/login', async (req, res, next) => {
-  try {
-    res.json(await authService.login(req.body));
-  } catch (err) {
-    next(err);
-  }
-});
+router.post('/login', asyncHandler(async (req, res) =>
+  res.json(await authService.login(req.body))
+));
 
 export = router;
