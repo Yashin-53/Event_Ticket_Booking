@@ -1,5 +1,6 @@
 const Event = require('../models/Event');
 const HttpError = require('../utils/HttpError');
+const bookingService = require('./bookingService');
 
 const EDITABLE = ['code', 'name', 'venue', 'category', 'date', 'price'];
 
@@ -82,6 +83,7 @@ const update = async (id, body) => {
 
 const remove = async (id) => {
   const event = await findOrFail(id);
+  await bookingService.cancelAllForEvent(event._id);
   await event.deleteOne();
 };
 
